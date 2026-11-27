@@ -69,6 +69,15 @@ which installs apps straight from GitHub releases:
 Obtainium then checks for new releases and offers each update. To install by hand instead,
 download the APK from the [releases](https://github.com/cfraz89/carjack/releases).
 
+#### Automated Android releases
+
+Push a `slipstream-v<versionName>` tag after updating `versionCode` and `versionName` in
+`carjack-android/gradle/slipstream/build.gradle.kts`. GitHub Actions builds and verifies the signed
+APK, then publishes it as a GitHub release. Configure the repository Actions secrets
+`SLIPSTREAM_RELEASE_KEYSTORE` (base64-encoded `release.jks`) and `SLIPSTREAM_KEYSTORE_PASSWORD`;
+use the same signing key as previous releases so existing installations can update. `SENTRY_DSN`
+is optional.
+
 ### Linux
 
 See [`carjack-linux/README.md`](carjack-linux/README.md).

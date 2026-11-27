@@ -1,0 +1,95 @@
+name: Slipstream release
+
+on:
+  push:
+    tags:
+      - "slipstream-v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check release tag
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          gradle = Path("carjack-android/gradle/slipstream/build.gradle.kts").read_text()
+          match = re.search(r'^\s*versionName\s*=\s*"([^"]+)"', gradle, re.MULTILINE)
+          if not match:
+              raise SystemExit("Could not find Slipstream versionName")
+          print(match.group(1))
+          PY
+          )"
+          if [[ "$GITHUB_REF_NAME" != "slipstream-v$version" ]]; then
+            echo "Tag $GITHUB_REF_NAME does not match Slipstream version $version" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SLIPSTREAM_RELEASE_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.SLIPSTREAM_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_BASE64" || -z "$KEYSTORE_PASSWORD" ]]; then
+            echo "Set SLIPSTREAM_RELEASE_KEYSTORE (base64-encoded release.jks) and SLIPSTREAM_KEYSTORE_PASSWORD in repository Actions secrets." >&2
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/slipstream-keys"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/slipstream-keys/release.jks"
+          printf '%s' "$KEYSTORE_PASSWORD" > "$RUNNER_TEMP/slipstream-keys/keystore.pass"
+          chmod 600 "$RUNNER_TEMP/slipstream-keys/"*
+
+      - name: Build Android release image
+        run: docker build --file carjack-android/Containerfile --tag carjack-android-build carjack-android
+
+      - name: Build and verify Slipstream APK
+        env:
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.gradle" "$HOME/.cargo" target
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/src" -w /src/carjack-android \
+            -v "$HOME/.gradle:/gradle" -e GRADLE_USER_HOME=/gradle \
+            -v "$HOME/.cargo:/cargo" -e CARGO_HOME=/cargo \
+            -v "$RUNNER_TEMP/slipstream-keys:/keys:ro" -e SLIPSTREAM_KEYS=/keys \
+            -e SENTRY_DSN \
+            carjack-android-build gradle --no-daemon -q :slipstream:assembleRelease
+
+          apk="target/Slipstream-$VERSION.apk"
+          cp target/gradle/slipstream/outputs/apk/release/slipstream-release.apk "$apk"
+          docker run --rm -v "$GITHUB_WORKSPACE:/src" \
+            carjack-android-build \
+            /opt/android-sdk/build-tools/36.0.0/apksigner verify --print-certs "/src/$apk" \
+            | grep "CN=Slipstream" >/dev/null
+          docker run --rm -v "$GITHUB_WORKSPACE:/src" \
+            carjack-android-build \
+            /opt/android-sdk/build-tools/36.0.0/aapt2 dump badging "/src/$apk" \
+            | grep -F "package: name='io.github.cfraz89.slipstream' versionName='$VERSION'" >/dev/null
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "target/Slipstream-$VERSION.apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Slipstream $VERSION" \
+            --generate-notes
