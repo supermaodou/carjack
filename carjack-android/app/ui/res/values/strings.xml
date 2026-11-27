@@ -7,10 +7,10 @@
     <string name="retry">Retry</string>
     <string name="status_waiting">Waiting for the head unit</string>
     <string name="status_already_in_session">Already in a session</string>
-    <string name="blocked_cant_connect">Can't connect</string>
-    <string name="blocked_cant_connect_to">Can't connect to %1$s</string>
+    <string name="blocked_cant_connect">Can\'t connect</string>
+    <string name="blocked_cant_connect_to">Can\'t connect to %1$s</string>
     <string name="blocked_status">%1$s. Start it, then retry.</string>
-    <string name="status_blocked_for_device">%1$s; can't connect to %2$s</string>
+    <string name="status_blocked_for_device">%1$s; can\'t connect to %2$s</string>
     <string name="status_device_connected">%1$s connected</string>
     <string name="status_calling">Calling %1$s</string>
     <string name="status_trying_again">Trying %1$s again</string>
@@ -20,7 +20,7 @@
     <string name="status_disconnected_from">Disconnected from %1$s</string>
     <string name="status_joining_wifi">Joining %1$s</string>
     <string name="status_starting_stream">Starting the stream</string>
-    <string name="status_could_not_join_wifi">Couldn't join %1$s: %2$s</string>
+    <string name="status_could_not_join_wifi">Couldn\'t join %1$s: %2$s</string>
     <string name="status_streaming_at">Streaming at %1$dx%2$d</string>
     <string name="status_session_ended">Session ended; waiting for the head unit</string>
     <string name="status_session_ended_with_error">Session ended (%1$s); waiting for the head unit</string>
@@ -37,7 +37,7 @@
     <string name="tap_to_choose_another">Tap to choose another</string>
     <string name="scale">Scale</string>
     <string name="scale_on_head_unit">Scale on the head unit</string>
-    <string name="default">Default</string>
+    <string name="default_scale">Default</string>
     <string name="smaller">Smaller</string>
     <string name="larger">Larger</string>
     <string name="largest">Largest</string>

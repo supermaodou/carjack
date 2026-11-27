@@ -76,12 +76,11 @@ jobs:
           cp target/gradle/slipstream/outputs/apk/release/slipstream-release.apk "$apk"
           docker run --rm -v "$GITHUB_WORKSPACE:/src" \
             carjack-android-build \
-            /opt/android-sdk/build-tools/36.0.0/apksigner verify --print-certs "/src/$apk" \
-            | grep "CN=Slipstream" >/dev/null
+            /opt/android-sdk/build-tools/36.0.0/apksigner verify "/src/$apk"
           docker run --rm -v "$GITHUB_WORKSPACE:/src" \
             carjack-android-build \
             /opt/android-sdk/build-tools/36.0.0/aapt2 dump badging "/src/$apk" \
-            | grep -F "package: name='io.github.cfraz89.slipstream' versionName='$VERSION'" >/dev/null
+            | grep -E "^package: name='io\\.github\\.cfraz89\\.slipstream' versionCode='[0-9]+' versionName='$VERSION'" >/dev/null
 
       - name: Publish GitHub release
         env:

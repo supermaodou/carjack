@@ -85,7 +85,7 @@ fun ScaleRow(onChange: () -> Unit) {
     val density = Variant.setting(context, "density", "")
     val index = (1 until DENSITIES.size).firstOrNull { DENSITIES[it].toString() == density } ?: 0
     val sizes = listOf(
-        stringResource(UiR.string.default),
+        stringResource(UiR.string.default_scale),
         stringResource(UiR.string.smaller),
         stringResource(UiR.string.larger),
         stringResource(UiR.string.largest),

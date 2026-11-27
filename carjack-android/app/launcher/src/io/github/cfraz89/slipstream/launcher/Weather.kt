@@ -120,7 +120,7 @@ object Weather {
     }
 
     /** WMO weather interpretation codes, as Open-Meteo gives them. */
-    private fun sky(code: Int): String = when (code) {
+    private fun sky(code: Int): Int = when (code) {
         0 -> R.string.sky_clear
         1 -> R.string.sky_mostly_clear
         2 -> R.string.sky_partly_cloudy

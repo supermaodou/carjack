@@ -37,7 +37,7 @@
     <string name="tap_to_choose_another">点按以选择其他应用</string>
     <string name="scale">缩放</string>
     <string name="scale_on_head_unit">车机画面缩放</string>
-    <string name="default">默认</string>
+    <string name="default_scale">默认</string>
     <string name="smaller">较小</string>
     <string name="larger">较大</string>
     <string name="largest">最大</string>
