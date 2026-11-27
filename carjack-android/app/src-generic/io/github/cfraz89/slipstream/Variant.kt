@@ -171,11 +171,11 @@ object Variant {
      * units that check the Bluetooth address (the CFMOTO) never answer until it's been read once.
      */
     fun blocker(context: Context): String? {
-        val problem = ShizukuDisplay.problem() ?: return null
+        val problem = ShizukuDisplay.problem(context) ?: return null
         return when {
             SlipstreamMode.isOn(context) -> problem
             knowsBluetoothAddress(context) -> null
-            else -> "$problem, and Slipstream hasn't read the phone's Bluetooth address yet"
+            else -> context.getString(R.string.blocker_bluetooth_address, problem)
         }
     }
 

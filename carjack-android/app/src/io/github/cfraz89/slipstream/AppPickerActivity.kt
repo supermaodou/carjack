@@ -39,7 +39,7 @@ class AppPickerActivity : ComponentActivity() {
         setContent {
             SlipstreamTheme {
                 Page {
-                    TopBar("Choose an app") { finish() }
+                    TopBar(getString(R.string.choose_an_app)) { finish() }
                     Spacer(Modifier.height(12.dp))
                     val list = apps ?: return@Page
                     SectionCard(MaterialTheme.colorScheme.surfaceContainer) {

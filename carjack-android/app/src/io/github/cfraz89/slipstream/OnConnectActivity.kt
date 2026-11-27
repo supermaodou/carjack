@@ -38,7 +38,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.cfraz89.slipstream.ui.R
+import io.github.cfraz89.slipstream.ui.R as UiR
 
 /**
  * What the head unit opens on connect, picked like a wallpaper: a large thumbnail per choice, the last
@@ -74,9 +74,9 @@ class OnConnectActivity : ComponentActivity() {
     @Composable
     private fun Screen() {
         Page {
-            TopBar("Home screen") { finish() }
+            TopBar(getString(UiR.string.home_screen)) { finish() }
             Text(
-                "What the head unit shows when a session starts",
+                getString(UiR.string.home_screen_description),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
@@ -101,10 +101,10 @@ class OnConnectActivity : ComponentActivity() {
         val context = this
         val colors = MaterialTheme.colorScheme
         val selected = choice == current
-        val name = choice?.let { Choices.name(context, it) } ?: "An app"
+        val name = choice?.let { Choices.name(context, it) } ?: context.getString(UiR.string.an_app)
         val detail = when {
-            choice == null -> "Choose one"
-            Choices.isApp(choice) -> "Tap to choose another"
+            choice == null -> context.getString(UiR.string.choose_one)
+            Choices.isApp(choice) -> context.getString(UiR.string.tap_to_choose_another)
             else -> Choices.detail(context, choice)
         }
         Column(
@@ -145,7 +145,7 @@ class OnConnectActivity : ComponentActivity() {
                 }
                 if (selected) {
                     Icon(
-                        painterResource(R.drawable.ic_sl_check), null,
+                        painterResource(UiR.drawable.ic_sl_check), null,
                         tint = colors.primary,
                         modifier = Modifier
                             .align(Alignment.TopEnd)
@@ -187,7 +187,7 @@ class OnConnectActivity : ComponentActivity() {
     private fun ChoiceIcon(choice: String?, modifier: Modifier) {
         val primary = MaterialTheme.colorScheme.primary
         if (choice == null) {
-            Icon(painterResource(R.drawable.ic_sl_apps), null, modifier, tint = primary)
+            Icon(painterResource(UiR.drawable.ic_sl_apps), null, modifier, tint = primary)
             return
         }
         val glyph = choice == Previews.HOME && Choices.homeApp(this) == null

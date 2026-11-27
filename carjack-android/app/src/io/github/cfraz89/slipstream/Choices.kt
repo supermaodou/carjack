@@ -27,8 +27,8 @@ object Choices {
     fun isApp(app: String) = app != LAUNCHER && app != Previews.HOME
 
     fun name(context: Context, app: String) = when (app) {
-        LAUNCHER -> "Slipstream launcher"
-        Previews.HOME -> "Home screen"
+        LAUNCHER -> context.getString(R.string.slipstream_launcher)
+        Previews.HOME -> context.getString(R.string.home_screen)
         else -> appLabel(context, app)
     }
 
@@ -36,7 +36,7 @@ object Choices {
     fun detail(context: Context, app: String): String? {
         if (app != Previews.HOME) return null
         val home = homeApp(context)
-        return if (home != null) appLabel(context, home.packageName) else "None set"
+        return if (home != null) appLabel(context, home.packageName) else context.getString(R.string.none_set)
     }
 
     fun icon(context: Context, app: String): Drawable? {

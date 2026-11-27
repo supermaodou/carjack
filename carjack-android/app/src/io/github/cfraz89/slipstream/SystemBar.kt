@@ -15,6 +15,7 @@ import android.telephony.TelephonyCallback
 import android.telephony.TelephonyDisplayInfo
 import android.telephony.TelephonyManager
 import android.util.Log
+import io.github.cfraz89.slipstream.ui.R as UiR
 import kotlin.math.roundToInt
 
 /**
@@ -36,11 +37,11 @@ object SystemBar {
     const val HOME = 2
 
     /** What the bar can show, each a setting, all on by default. */
-    enum class Part(val pref: String, val title: String) {
-        BUTTONS("system_bar_buttons", "Back and home buttons"),
-        SIGNAL("system_bar_signal", "Mobile signal"),
-        BATTERY("system_bar_battery", "Phone battery"),
-        TEMPERATURE("system_bar_temperature", "Ambient temperature"),
+    enum class Part(val pref: String, val title: Int) {
+        BUTTONS("system_bar_buttons", UiR.string.back_and_home_buttons),
+        SIGNAL("system_bar_signal", UiR.string.mobile_signal),
+        BATTERY("system_bar_battery", UiR.string.phone_battery),
+        TEMPERATURE("system_bar_temperature", UiR.string.ambient_temperature),
         ;
 
         fun shown(context: Context) = Variant.setting(context, pref, "true").toBoolean()

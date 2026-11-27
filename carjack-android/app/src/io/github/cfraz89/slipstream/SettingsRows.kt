@@ -11,13 +11,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import io.github.cfraz89.slipstream.ui.R
+import androidx.compose.ui.res.stringResource
+import io.github.cfraz89.slipstream.ui.R as UiR
 
 // The settings both builds' screens have: each a row showing its current value, opening its
 // choices. [onChange] tells the screen to read its settings afresh.
 
 /** Display scales offered, by name, and the densities they set; 0 is automatic. */
-private val SIZES = listOf("Default", "Smaller", "Larger", "Largest")
 private val DENSITIES = intArrayOf(0, 160, 240, 280)
 
 /** Each paired device that hosts CarPlay, as name and address. */
@@ -35,9 +35,9 @@ fun pairedDevices(context: Context): List<Pair<String, String>> {
 }
 
 /** A device setting as it's shown: the device's name where it's paired. */
-fun deviceName(target: String, devices: List<Pair<String, String>>) = when (target) {
-    Profiles.AUTO_SET -> "Auto-set"
-    Profiles.ANY -> "Any"
+fun deviceName(context: Context, target: String, devices: List<Pair<String, String>>) = when (target) {
+    Profiles.AUTO_SET -> context.getString(UiR.string.auto_set)
+    Profiles.ANY -> context.getString(UiR.string.any)
     else -> devices.firstOrNull { it.second.equals(target, ignoreCase = true) }?.first ?: target
 }
 
@@ -56,11 +56,11 @@ fun DeviceRow(onChange: () -> Unit) {
     }
     val index = options.indexOfFirst { it.equals(target, ignoreCase = true) }
     var choosing by remember { mutableStateOf(false) }
-    ListRow(Leading.Glyph(R.drawable.ic_sl_bluetooth), deviceName(target, devices), trailing = { Chevron() }) {
+    ListRow(Leading.Glyph(UiR.drawable.ic_sl_bluetooth), deviceName(context, target, devices), trailing = { Chevron() }) {
         choosing = true
     }
     if (choosing) {
-        ChoiceDialog("Device", options.map { deviceName(it, devices) }, index, { choosing = false }) {
+        ChoiceDialog(context.getString(UiR.string.device), options.map { deviceName(context, it, devices) }, index, { choosing = false }) {
             Variant.prefs(context).edit().putString(Profiles.TARGET, options[it]).apply()
             choosing = false
             onChange()
@@ -75,7 +75,7 @@ fun OnConnectRow() {
     val glyph = app == Previews.HOME && Choices.homeApp(context) == null
     ListRow(
         Leading.Picture(Choices.icon(context, app), tinted = glyph),
-        "Home screen", Choices.name(context, app), trailing = { Chevron() },
+        context.getString(UiR.string.home_screen), Choices.name(context, app), trailing = { Chevron() },
     ) { context.startActivity(Intent(context, OnConnectActivity::class.java)) }
 }
 
@@ -84,12 +84,18 @@ fun ScaleRow(onChange: () -> Unit) {
     val context = LocalContext.current
     val density = Variant.setting(context, "density", "")
     val index = (1 until DENSITIES.size).firstOrNull { DENSITIES[it].toString() == density } ?: 0
+    val sizes = listOf(
+        stringResource(UiR.string.default),
+        stringResource(UiR.string.smaller),
+        stringResource(UiR.string.larger),
+        stringResource(UiR.string.largest),
+    )
     var choosing by remember { mutableStateOf(false) }
-    ListRow(Leading.Glyph(R.drawable.ic_sl_text_size), "Scale", SIZES[index], trailing = { Chevron() }) {
+    ListRow(Leading.Glyph(UiR.drawable.ic_sl_text_size), context.getString(UiR.string.scale), sizes[index], trailing = { Chevron() }) {
         choosing = true
     }
     if (choosing) {
-        ChoiceDialog("Scale on the head unit", SIZES, index, { choosing = false }) {
+        ChoiceDialog(context.getString(UiR.string.scale_on_head_unit), sizes, index, { choosing = false }) {
             Variant.prefs(context).edit()
                 .putString("density", if (DENSITIES[it] == 0) "" else DENSITIES[it].toString())
                 .apply()

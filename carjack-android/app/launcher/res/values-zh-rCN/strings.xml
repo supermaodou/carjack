@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Slipstream 启动器</string>
+    <string name="all_apps">所有应用</string>
+    <string name="apps">应用</string>
+    <string name="pick_an_app">选择应用</string>
+    <string name="empty_slot">添加</string>
+    <string name="change_app">更换应用</string>
+    <string name="remove_shortcut">移除快捷方式</string>
+    <string name="settings">设置</string>
+    <string name="back">返回</string>
+    <string name="setting_columns">列数</string>
+    <string name="setting_rows">行数</string>
+    <string name="setting_recents">任务栏中的最近使用应用</string>
+    <string name="setting_wallpaper">壁纸</string>
+    <string name="status_temperature">%1$d°</string>
+    <string name="playing_previous">上一首</string>
+    <string name="playing_toggle">播放或暂停</string>
+    <string name="playing_next">下一首</string>
+    <string name="wallpaper_phone">手机壁纸</string>
+    <string name="wallpaper_builtin">内置壁纸</string>
+    <string name="wallpaper_photo">照片</string>
+    <string name="wallpaper_pick_photo">选择照片…</string>
+    <string name="decrease">减少</string>
+    <string name="increase">增加</string>
+    <string name="sky_clear">晴</string>
+    <string name="sky_mostly_clear">大部晴朗</string>
+    <string name="sky_partly_cloudy">局部多云</string>
+    <string name="sky_overcast">阴</string>
+    <string name="sky_fog">雾</string>
+    <string name="sky_drizzle">毛毛雨</string>
+    <string name="sky_rain">雨</string>
+    <string name="sky_snow">雪</string>
+    <string name="sky_showers">阵雨</string>
+    <string name="sky_snow_showers">阵雪</string>
+    <string name="sky_thunderstorm">雷暴</string>
+</resources>

@@ -31,10 +31,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import io.github.cfraz89.slipstream.R as AppR
 import io.github.cfraz89.slipstream.ui.R as UiR
 
 /**
@@ -45,7 +47,7 @@ import io.github.cfraz89.slipstream.ui.R as UiR
 fun ProfileBar(context: Context, onEdit: () -> Unit, onChange: () -> Unit) {
     var picking by remember { mutableStateOf(false) }
     val selected = Profiles.selected(context)
-    Heading("Profile")
+    Heading(context.getString(AppR.string.profile))
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -69,12 +71,12 @@ fun ProfileBar(context: Context, onEdit: () -> Unit, onChange: () -> Unit) {
             Icon(painterResource(UiR.drawable.ic_sl_expand), null)
         }
         IconButton(onClick = onEdit) {
-            Icon(painterResource(UiR.drawable.ic_sl_edit), "Profiles")
+            Icon(painterResource(UiR.drawable.ic_sl_edit), context.getString(AppR.string.profiles))
         }
     }
     if (picking) {
         val all = Profiles.all(context)
-        ChoiceDialog("Profile", all.map { it.name }, all.indexOfFirst { it.id == selected.id }, { picking = false }) {
+        ChoiceDialog(context.getString(AppR.string.profile), all.map { it.name }, all.indexOfFirst { it.id == selected.id }, { picking = false }) {
             Profiles.select(context, all[it].id)
             picking = false
             onChange()
@@ -102,23 +104,23 @@ fun ProfilesScreen(context: Context, onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Page {
             if (picked.isEmpty()) {
-                TopBar("Profiles", onClose)
+                TopBar(context.getString(AppR.string.profiles), onClose)
             } else {
                 BackHandler { picked = emptySet() }
                 Row(Modifier.heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { picked = emptySet() }) {
-                        Icon(painterResource(UiR.drawable.ic_sl_close), "Cancel")
+                        Icon(painterResource(UiR.drawable.ic_sl_close), context.getString(AppR.string.cancel))
                     }
                     Spacer(Modifier.width(8.dp))
-                    Text("${picked.size} selected", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    Text(context.getString(AppR.string.profiles_selected, picked.size), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                     if (picked.size == 1) {
                         IconButton(onClick = { editing = EditingProfile(all.first { it.id in picked }) }) {
-                            Icon(painterResource(UiR.drawable.ic_sl_edit), "Edit")
+                            Icon(painterResource(UiR.drawable.ic_sl_edit), context.getString(AppR.string.edit))
                         }
                     }
                     // At least one has to stay.
                     IconButton(onClick = { confirming = true }, enabled = picked.size < all.size) {
-                        Icon(painterResource(UiR.drawable.ic_sl_delete), "Delete")
+                        Icon(painterResource(UiR.drawable.ic_sl_delete), context.getString(AppR.string.delete))
                     }
                 }
             }
@@ -130,10 +132,10 @@ fun ProfilesScreen(context: Context, onClose: () -> Unit) {
                     ListRow(
                         Leading.Glyph(profile.icon.res),
                         profile.name,
-                        deviceName(Profiles.targetSetting(context, profile.id), devices),
+                        deviceName(context, Profiles.targetSetting(context, profile.id), devices),
                         trailing = {
                             if (profile.id == selected) {
-                                Icon(painterResource(UiR.drawable.ic_sl_check), "Selected", tint = MaterialTheme.colorScheme.primary)
+                                Icon(painterResource(UiR.drawable.ic_sl_check), context.getString(AppR.string.selected), tint = MaterialTheme.colorScheme.primary)
                             }
                         },
                         supportingIcon = UiR.drawable.ic_sl_bluetooth,
@@ -151,14 +153,14 @@ fun ProfilesScreen(context: Context, onClose: () -> Unit) {
             }
             if (picked.isEmpty()) {
                 Row(Modifier.padding(start = 16.dp, top = 12.dp)) {
-                    FilledButton("Add profile") { editing = EditingProfile(null) }
+                    FilledButton(context.getString(AppR.string.add_profile)) { editing = EditingProfile(null) }
                 }
             }
         }
         editing?.let { e ->
             ProfileDialog(
                 e.profile,
-                Profiles.defaultName(all.size),
+                Profiles.defaultName(context, all.size),
                 onDone = { name, icon ->
                     if (e.profile == null) Profiles.add(context, name, icon) else Profiles.update(context, e.profile.id, name, icon)
                     editing = null
@@ -172,16 +174,21 @@ fun ProfilesScreen(context: Context, onClose: () -> Unit) {
             val names = all.filter { it.id in picked }.map { it.name }
             AlertDialog(
                 onDismissRequest = { confirming = false },
-                title = { Text(if (names.size == 1) "Delete ${names[0]}?" else "Delete ${names.size} profiles?") },
+                title = {
+                    Text(
+                        if (names.size == 1) context.getString(AppR.string.delete_profile_one, names[0])
+                        else context.getString(AppR.string.delete_profiles_many, names.size),
+                    )
+                },
                 confirmButton = {
                     TextButton(onClick = {
                         Profiles.remove(context, picked)
                         picked = emptySet()
                         confirming = false
                         revision++
-                    }) { Text("Delete") }
+                    }) { Text(context.getString(AppR.string.delete)) }
                 },
-                dismissButton = { TextButton(onClick = { confirming = false }) { Text("Cancel") } },
+                dismissButton = { TextButton(onClick = { confirming = false }) { Text(context.getString(AppR.string.cancel)) } },
             )
         }
     }
@@ -195,14 +202,15 @@ private fun ProfileDialog(
     onDone: (String, ProfileIcon) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var name by remember { mutableStateOf(profile?.name ?: defaultName) }
     var icon by remember { mutableStateOf(profile?.icon ?: ProfileIcon.SCREEN) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (profile == null) "New profile" else "Edit profile") },
+        title = { Text(stringResource(if (profile == null) AppR.string.new_profile else AppR.string.edit_profile)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
+                OutlinedTextField(name, { name = it }, label = { Text(context.getString(AppR.string.name)) }, singleLine = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     for (choice in ProfileIcon.entries) {
                         val chosen = choice == icon
@@ -217,15 +225,17 @@ private fun ProfileDialog(
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Icon(painterResource(choice.res), null)
-                            Text(choice.title, style = MaterialTheme.typography.labelMedium)
+                            Text(stringResource(choice.title), style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onDone(name, icon) }) { Text(if (profile == null) "Add" else "Save") }
+            TextButton(onClick = { onDone(name, icon) }) {
+                Text(stringResource(if (profile == null) AppR.string.add else AppR.string.save))
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(AppR.string.cancel)) } },
     )
 }

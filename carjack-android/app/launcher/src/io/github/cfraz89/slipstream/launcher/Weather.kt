@@ -27,7 +27,7 @@ object Weather {
     private const val LOCATION_STALE_MS = 2 * 60 * 60 * 1000L
     private const val TIMEOUT_MS = 10_000
 
-    data class Now(val temperature: Int, val unit: String, val sky: String, val icon: Int)
+    data class Now(val temperature: Int, val unit: String, val sky: Int, val icon: Int)
 
     private var cached: Now? = null
     private var fetchedAt = 0L
@@ -121,17 +121,17 @@ object Weather {
 
     /** WMO weather interpretation codes, as Open-Meteo gives them. */
     private fun sky(code: Int): String = when (code) {
-        0 -> "Clear"
-        1 -> "Mostly clear"
-        2 -> "Partly cloudy"
-        3 -> "Overcast"
-        45, 48 -> "Fog"
-        in 51..57 -> "Drizzle"
-        in 61..67 -> "Rain"
-        in 71..77 -> "Snow"
-        in 80..82 -> "Showers"
-        85, 86 -> "Snow showers"
-        in 95..99 -> "Thunderstorm"
-        else -> ""
+        0 -> R.string.sky_clear
+        1 -> R.string.sky_mostly_clear
+        2 -> R.string.sky_partly_cloudy
+        3 -> R.string.sky_overcast
+        45, 48 -> R.string.sky_fog
+        in 51..57 -> R.string.sky_drizzle
+        in 61..67 -> R.string.sky_rain
+        in 71..77 -> R.string.sky_snow
+        in 80..82 -> R.string.sky_showers
+        85, 86 -> R.string.sky_snow_showers
+        in 95..99 -> R.string.sky_thunderstorm
+        else -> 0
     }
 }

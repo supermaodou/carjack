@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import io.github.cfraz89.slipstream.ui.R as UiR
 
 /**
  * The board's settings, opened on the head unit itself: those of Slipstream's that apply where the
@@ -25,7 +26,7 @@ class SettingsActivity : ComponentActivity() {
                 key(revision) {
                     Page {
                         TopBar("Motopod") { finish() }
-                        Heading("Connection")
+                        Heading(getString(UiR.string.section_connection))
                         SectionCard(MaterialTheme.colorScheme.surfaceContainer) {
                             DeviceRow { revision++ }
                             OnConnectRow()

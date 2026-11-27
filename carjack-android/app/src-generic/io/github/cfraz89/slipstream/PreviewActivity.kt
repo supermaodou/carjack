@@ -46,7 +46,7 @@ class PreviewActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (PhoneRemoteActivity.connected) {
-            Toast.makeText(this, "Not while the head unit's connected", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.preview_not_connected, Toast.LENGTH_SHORT).show()
             finish()
             return
         }
@@ -56,7 +56,7 @@ class PreviewActivity : ComponentActivity() {
             SlipstreamTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
                     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-                        TopBar("Preview", ::finish)
+                        TopBar(getString(R.string.preview), ::finish)
                         AndroidView(
                             factory = { context ->
                                 TextureView(context).apply {
@@ -90,7 +90,7 @@ class PreviewActivity : ComponentActivity() {
                 val close = Variant.openPreview(this@PreviewActivity, width, displayHeight, density, r.start())
                 if (close == null) {
                     runOnUiThread {
-                        Toast.makeText(this@PreviewActivity, "Shizuku isn't running", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@PreviewActivity, R.string.shizuku_not_running_to_preview, Toast.LENGTH_SHORT).show()
                         finish()
                     }
                     return@execute

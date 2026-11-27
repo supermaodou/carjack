@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.ParcelFileDescriptor
 import android.util.Log
+import io.github.cfraz89.slipstream.ui.R as UiR
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
@@ -90,16 +91,16 @@ class Session(
     }
 
     override fun joinWifi(ssid: String, passphrase: String?, bssid: String?) {
-        status("Joining $ssid")
+        status(context.getString(UiR.string.status_joining_wifi, ssid))
         handler.post {
             wifi.join(ssid, passphrase, bssid, object : AccessoryWifi.Result {
                 override fun joined(iface: String, mac: String) {
-                    status("Starting the stream")
+                    status(context.getString(UiR.string.status_starting_stream))
                     Native.wifiJoined(handle, iface, mac)
                 }
 
                 override fun failed(reason: String) {
-                    status("Couldn't join $ssid: $reason")
+                    status(context.getString(UiR.string.status_could_not_join_wifi, ssid, reason))
                     Native.wifiJoined(handle, null, reason)
                 }
             })
@@ -111,7 +112,7 @@ class Session(
         viewHeight: Int, hevc: Boolean,
     ) {
         streamed = true
-        status("Streaming at ${width}x$height")
+        status(context.getString(UiR.string.status_streaming_at, width, height))
         val v = Video(width, height, fps, viewX, viewY, viewWidth, viewHeight, hevc)
         handler.post {
             video = v
@@ -198,7 +199,10 @@ class Session(
 
     override fun ended(error: String?) {
         Log.i(TAG, "Session ended" + if (error == null) "" else ": $error")
-        status("Session ended" + (if (error == null) "" else " ($error)") + "; waiting for the head unit")
+        status(
+            if (error == null) context.getString(UiR.string.status_session_ended)
+            else context.getString(UiR.string.status_session_ended_with_error, error),
+        )
         handler.post {
             if (current === this) current = null
             video = null

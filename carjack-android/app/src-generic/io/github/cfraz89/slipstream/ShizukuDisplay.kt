@@ -1,6 +1,7 @@
 package io.github.cfraz89.slipstream
 
 import android.content.ComponentName
+import android.content.Context
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -60,15 +61,15 @@ object ShizukuDisplay {
     }
 
     /** What keeps Slipstream from Shizuku, for the user; null where nothing does. */
-    fun problem(): String? = try {
+    fun problem(context: Context): String? = try {
         when {
-            !Shizuku.pingBinder() -> "Shizuku isn't running"
+            !Shizuku.pingBinder() -> context.getString(R.string.shizuku_not_running)
             Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED ->
-                "Shizuku hasn't let Slipstream in"
+                context.getString(R.string.shizuku_not_allowed)
             else -> null
         }
     } catch (e: RuntimeException) {
-        "Shizuku isn't running"
+        context.getString(R.string.shizuku_not_running)
     }
 
     /** [call] on the service where Shizuku is up; [fallback] where it isn't, or the call fails. */

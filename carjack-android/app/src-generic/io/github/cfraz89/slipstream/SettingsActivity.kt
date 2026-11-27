@@ -1,6 +1,7 @@
 package io.github.cfraz89.slipstream
 
 import android.Manifest
+import android.app.LocaleManager
 import android.app.NotificationManager
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
@@ -13,6 +14,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Bundle
+import android.os.LocaleList
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -115,6 +117,7 @@ class SettingsActivity : ComponentActivity() {
     private var revision by mutableIntStateOf(0)
     private var dialog by mutableStateOf<Dialog?>(null)
     private var profilesOpen by mutableStateOf(false)
+    private var choosingLanguage by mutableStateOf(false)
     private var settingUp = false
     private var optionalTried = false
 
@@ -186,6 +189,7 @@ class SettingsActivity : ComponentActivity() {
     private fun Screen() = key(revision) {
         Page {
             Header()
+            LanguageRow()
             val steps = setupSteps()
             // Pairing has a card of its own, once there's Bluetooth to pair with.
             val unpaired = permissionsGranted() && bluetoothOn() && pairedDevices(this@SettingsActivity).isEmpty()
@@ -195,30 +199,31 @@ class SettingsActivity : ComponentActivity() {
             if (steps.isNotEmpty()) {
                 SetupCard(steps)
             }
+
             if (unpaired) {
                 Spacer(Modifier.height(12.dp))
                 PairCard()
             }
-            Heading("Connection")
-            HeadingNote("The Bluetooth device to connect to")
+            Heading(getString(R.string.section_connection))
+            HeadingNote(getString(R.string.connection_note))
             SettingsCard()
-            Heading("Phone Remote")
-            HeadingNote("What controls to show on the phone during a session")
+            Heading(getString(R.string.section_phone_remote))
+            HeadingNote(getString(R.string.phone_remote_note))
             RemoteCard()
-            Heading("Switchgear")
-            HeadingNote("How vehicle switchgear is mapped")
+            Heading(getString(R.string.section_switchgear))
+            HeadingNote(getString(R.string.switchgear_note))
             SwitchgearCard(this@SettingsActivity)
             if (SlipstreamMode.isOn(this@SettingsActivity)) {
-                Heading("Slipstream mode")
+                Heading(getString(R.string.slipstream_mode))
                 SlipstreamModeCard()
-                Heading("System bar")
-                HeadingNote("A bar along the bottom of the head unit's screen")
+                Heading(getString(R.string.section_system_bar))
+                HeadingNote(getString(R.string.system_bar_note))
                 SystemBarCard()
             } else if (AndroidAuto.installed(this@SettingsActivity)) {
-                Heading("Android Auto")
+                Heading(getString(R.string.section_android_auto))
                 AndroidAutoCard()
             }
-            Heading("Help")
+            Heading(getString(R.string.section_help))
             HelpCard()
         }
         when (dialog) {
@@ -226,6 +231,43 @@ class SettingsActivity : ComponentActivity() {
             null -> {}
         }
         help?.let { HelpScreen(it) { help = null } }
+    }
+
+    @Composable
+    private fun LanguageRow() {
+        val locales = getSystemService(LocaleManager::class.java).applicationLocales
+        val tags = locales.toLanguageTags()
+        val selected = when {
+            tags.isEmpty() -> 0
+            tags.startsWith("zh") -> 2
+            else -> 1
+        }
+        val options = listOf(
+            getString(R.string.system_default),
+            getString(R.string.english),
+            getString(R.string.simplified_chinese),
+        )
+        ListRow(
+            Leading.Glyph(R.drawable.ic_sl_language),
+            getString(R.string.language),
+            options[selected],
+            trailing = { Chevron() },
+        ) { choosingLanguage = true }
+        if (choosingLanguage) {
+            ChoiceDialog(
+                getString(R.string.language),
+                options,
+                selected,
+                onDismiss = { choosingLanguage = false },
+            ) { choice ->
+                getSystemService(LocaleManager::class.java).applicationLocales = when (choice) {
+                    0 -> LocaleList.getEmptyLocaleList()
+                    1 -> LocaleList.forLanguageTags("en")
+                    else -> LocaleList.forLanguageTags("zh-CN")
+                }
+                choosingLanguage = false
+            }
+        }
     }
 
     @Composable
@@ -254,22 +296,25 @@ class SettingsActivity : ComponentActivity() {
     private fun ModeCard() {
         val slipstream = SlipstreamMode.isOn(this)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Heading("Mode")
+            Heading(getString(R.string.section_mode))
             Icon(
                 painterResource(R.drawable.ic_sl_info),
-                contentDescription = "About the modes",
+                contentDescription = getString(R.string.about_modes),
                 tint = MaterialTheme.colorScheme.tertiary,
                 // Level with the heading's text, which sits low in its padding.
                 modifier = Modifier
                     .padding(top = 12.dp)
                     .clip(CircleShape)
-                    .clickable { help = SetupHelp.modes }
+                    .clickable { help = SetupHelp.modes(this@SettingsActivity) }
                     .padding(4.dp)
                     .size(18.dp),
             )
         }
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-            listOf("Slipstream", "Android Auto").forEachIndexed { index, label ->
+            listOf(
+                getString(R.string.slipstream_mode),
+                getString(R.string.section_android_auto),
+            ).forEachIndexed { index, label ->
                 SegmentedButton(
                     selected = slipstream == (index == 0),
                     onClick = {
@@ -295,8 +340,8 @@ class SettingsActivity : ComponentActivity() {
                 Icon(painterResource(R.drawable.ic_sl_check), null, Modifier.size(24.dp), tint = on)
                 Spacer(Modifier.width(14.dp))
                 Column {
-                    Text("Ready to stream", color = on, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                    Text("Turn on the head unit and accept CarPlay", color = on, fontSize = 14.sp)
+                    Text(getString(R.string.ready_to_stream), color = on, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                    Text(getString(R.string.turn_on_head_unit), color = on, fontSize = 14.sp)
                 }
             }
         }
@@ -324,7 +369,7 @@ class SettingsActivity : ComponentActivity() {
                     IconButton(onClick = { help = step.help }) {
                         Icon(
                             painterResource(R.drawable.ic_sl_info),
-                            contentDescription = "How to",
+                            contentDescription = getString(R.string.how_to),
                             tint = colors.onTertiaryContainer,
                         )
                     }
@@ -338,21 +383,21 @@ class SettingsActivity : ComponentActivity() {
         val steps = mutableListOf<Step>()
         val shizuku = packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE)
         if (shizuku == null) {
-            steps += Step("Shizuku not installed", "Install", SetupHelp.installShizuku, ::installShizuku)
+            steps += Step(getString(R.string.shizuku_not_installed), getString(R.string.install), SetupHelp.installShizuku(this), ::installShizuku)
         } else if (!pingShizuku()) {
-            steps += Step("Shizuku not running", "Open", SetupHelp.shizukuStopped) { startActivity(shizuku) }
+            steps += Step(getString(R.string.shizuku_not_running), getString(R.string.open), SetupHelp.shizukuStopped(this)) { startActivity(shizuku) }
         } else if (!ShizukuDisplay.available()) {
-            steps += Step("Shizuku not allowed", "Allow", SetupHelp.allowShizuku) {
+            steps += Step(getString(R.string.shizuku_not_allowed), getString(R.string.allow), SetupHelp.allowShizuku(this)) {
                 Shizuku.requestPermission(REQUEST_SHIZUKU)
             }
         }
         if (!SlipstreamMode.isOn(this)) {
             if (!AndroidAuto.installed(this)) {
-                steps += Step("Android Auto not installed", "Install", SetupHelp.installAndroidAuto) {
+                steps += Step(getString(R.string.android_auto_not_installed), getString(R.string.install), SetupHelp.installAndroidAuto(this)) {
                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${AndroidAuto.PACKAGE}")))
                 }
             } else if (AndroidAuto.serverFound(this) == false) {
-                steps += Step("Android Auto server not running", "Open", SetupHelp.headUnitServer) {
+                steps += Step(getString(R.string.android_auto_server_not_running), getString(R.string.open), SetupHelp.headUnitServer(this)) {
                     startActivity(AndroidAuto.settings())
                 }
             }
@@ -360,12 +405,12 @@ class SettingsActivity : ComponentActivity() {
         // With Shizuku, autoSetUp sees to these.
         if (!ShizukuDisplay.available()) {
             if (!permissionsGranted()) {
-                steps += Step("Slipstream needs permissions", "Allow", SetupHelp.permissions) {
+                steps += Step(getString(R.string.slipstream_needs_permissions), getString(R.string.allow), SetupHelp.permissions(this)) {
                     requestPermissions(PERMISSIONS, REQUEST_PERMISSIONS)
                 }
             }
             if (!bluetoothOn()) {
-                steps += Step("Bluetooth is off", "Turn on", SetupHelp.bluetooth) {
+                steps += Step(getString(R.string.bluetooth_is_off), getString(R.string.turn_on), SetupHelp.bluetooth(this)) {
                     startActivity(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
                 }
             }
@@ -375,10 +420,10 @@ class SettingsActivity : ComponentActivity() {
             // Excluding an app is the VPN app's own setting; Android's VPN page only has on/off.
             val tailscale = packageManager.getLaunchIntentForPackage(TAILSCALE_PACKAGE)
             steps += if (tailscale != null) {
-                Step("Tailscale blocks the head unit: exclude Slipstream in split tunneling",
-                    "Tailscale", SetupHelp.tailscale) { startActivity(tailscale) }
+                Step(getString(R.string.tailscale_blocks_head_unit),
+                    "Tailscale", SetupHelp.tailscale(this)) { startActivity(tailscale) }
             } else {
-                Step("A VPN blocks the head unit: exclude Slipstream, or turn it off", "VPN", SetupHelp.vpn) {
+                Step(getString(R.string.vpn_blocks_head_unit), "VPN", SetupHelp.vpn(this)) {
                     startActivity(Intent(Settings.ACTION_VPN_SETTINGS))
                 }
             }
@@ -401,16 +446,16 @@ class SettingsActivity : ComponentActivity() {
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    "Pair your head unit",
+                    getString(R.string.pair_your_head_unit),
                     color = colors.onPrimaryContainer,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium,
                 )
             }
             listOf(
-                "On the head unit, add a phone",
-                "Make this phone visible",
-                "Pick it on the head unit, and confirm the code",
+                getString(R.string.pair_step_add_phone),
+                getString(R.string.pair_step_make_visible),
+                getString(R.string.pair_step_confirm_code),
             ).forEachIndexed { index, step ->
                 Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -427,13 +472,13 @@ class SettingsActivity : ComponentActivity() {
                 }
             }
             Row(Modifier.padding(top = 14.dp)) {
-                FilledButton("Make visible") {
+                FilledButton(getString(R.string.make_visible)) {
                     startActivity(
                         Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)
                             .putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, DISCOVERABLE_SECONDS),
                     )
                 }
-                PlainButton("Bluetooth settings") {
+                PlainButton(getString(R.string.bluetooth_settings)) {
                     startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
                 }
             }
@@ -457,14 +502,14 @@ class SettingsActivity : ComponentActivity() {
             for (control in RemoteControl.entries) {
                 if (control == RemoteControl.APPS && !SlipstreamMode.isOn(context)) continue
                 val shown = control.shown(context)
-                ListRow(Leading.Glyph(control.icon), control.title, trailing = { RowSwitch(shown) }) {
+                ListRow(Leading.Glyph(control.icon), getString(control.title), trailing = { RowSwitch(shown) }) {
                     control.setShown(context, !shown)
                     revision++
                 }
             }
         }
         Row(Modifier.padding(start = 16.dp, top = 12.dp)) {
-            FilledButton("Preview Phone Remote") { PhoneRemoteActivity.preview(context) }
+            FilledButton(getString(R.string.preview_phone_remote)) { PhoneRemoteActivity.preview(context) }
         }
     }
 
@@ -477,7 +522,7 @@ class SettingsActivity : ComponentActivity() {
             ScaleRow { revision++ }
         }
         Row(Modifier.padding(start = 16.dp, top = 12.dp)) {
-            FilledButton("Preview Display") { startActivity(Intent(context, PreviewActivity::class.java)) }
+            FilledButton(getString(R.string.preview_display)) { startActivity(Intent(context, PreviewActivity::class.java)) }
         }
     }
 
@@ -491,7 +536,7 @@ class SettingsActivity : ComponentActivity() {
         }
         val on = SystemBar.isOn(context)
         SectionCard(MaterialTheme.colorScheme.surfaceContainer) {
-            ListRow(Leading.Glyph(R.drawable.ic_sl_screen), "Show system bar", trailing = { RowSwitch(on) }) {
+            ListRow(Leading.Glyph(R.drawable.ic_sl_screen), getString(R.string.show_system_bar), trailing = { RowSwitch(on) }) {
                 SystemBar.setOn(context, !on)
                 changed()
             }
@@ -503,7 +548,7 @@ class SettingsActivity : ComponentActivity() {
                     SystemBar.Part.BATTERY -> R.drawable.ic_sl_battery
                     SystemBar.Part.TEMPERATURE -> R.drawable.ic_sl_thermometer
                 }
-                ListRow(Leading.Glyph(icon), part.title, trailing = { RowSwitch(shown) }, enabled = on) {
+                ListRow(Leading.Glyph(icon), getString(part.title), trailing = { RowSwitch(shown) }, enabled = on) {
                     part.setShown(context, !shown)
                     changed()
                 }
@@ -521,7 +566,7 @@ class SettingsActivity : ComponentActivity() {
             }
         }
         SectionCard(MaterialTheme.colorScheme.surfaceContainer) {
-            ListRow(Leading.Picture(icon), "Android Auto settings", "Where its head unit server starts") {
+            ListRow(Leading.Picture(icon), getString(R.string.android_auto_settings), getString(R.string.android_auto_settings_note)) {
                 startActivity(AndroidAuto.settings())
             }
         }
@@ -531,14 +576,14 @@ class SettingsActivity : ComponentActivity() {
     private fun HelpCard() {
         val context = this
         SectionCard(MaterialTheme.colorScheme.surfaceContainer) {
-            ListRow(Leading.Glyph(R.drawable.ic_sl_share), "Send logs", "Report a problem") {
+            ListRow(Leading.Glyph(R.drawable.ic_sl_share), getString(R.string.send_logs), getString(R.string.report_a_problem)) {
                 dialog = Dialog.LOGS
             }
             if (Reports.configured(context)) {
                 val reports = Profiles.global(context).getBoolean(Reports.PREF, true)
                 ListRow(
-                    Leading.Glyph(R.drawable.ic_sl_shield), "Send crash reports",
-                    "Automatically, through Sentry", trailing = { RowSwitch(reports) },
+                    Leading.Glyph(R.drawable.ic_sl_shield), getString(R.string.send_crash_reports),
+                    getString(R.string.automatically_through_sentry), trailing = { RowSwitch(reports) },
                 ) {
                     Profiles.global(context).edit().putBoolean(Reports.PREF, !reports).apply()
                     Reports.apply(context)
@@ -555,18 +600,20 @@ class SettingsActivity : ComponentActivity() {
         var description by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { dialog = null },
-            title = { Text("Send logs?") },
+            title = { Text(getString(R.string.send_logs_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(
-                        "A few days of logs, with head unit names and Bluetooth addresses." +
-                            if (upload) "" else " Send only to whoever's looking into it.",
+                        getString(
+                            R.string.logs_description,
+                            if (upload) "" else getString(R.string.logs_email_note),
+                        ),
                     )
                     if (upload) {
                         OutlinedTextField(
                             description,
                             { description = it },
-                            placeholder = { Text("What happened, and when?") },
+                            placeholder = { Text(getString(R.string.logs_details_hint)) },
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -576,7 +623,7 @@ class SettingsActivity : ComponentActivity() {
                 TextButton(onClick = {
                     dialog = null
                     sendLogs(if (upload) description.trim() else "", !upload)
-                }) { Text("Send") }
+                }) { Text(getString(R.string.send)) }
             },
             dismissButton = {
                 Row {
@@ -584,16 +631,16 @@ class SettingsActivity : ComponentActivity() {
                         TextButton(onClick = {
                             dialog = null
                             sendLogs(description.trim(), true)
-                        }) { Text("Email") }
+                        }) { Text(getString(R.string.email)) }
                     }
-                    TextButton(onClick = { dialog = null }) { Text("Cancel") }
+                    TextButton(onClick = { dialog = null }) { Text(getString(R.string.cancel)) }
                 }
             },
         )
     }
 
     private fun sendLogs(description: String, email: Boolean) {
-        Toast.makeText(this, "Gathering logs…", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, R.string.gathering_logs, Toast.LENGTH_SHORT).show()
         Thread({
             try {
                 val share = LogBundle.send(this, description, email)
@@ -601,12 +648,12 @@ class SettingsActivity : ComponentActivity() {
                     if (share != null) {
                         startActivity(share)
                     } else {
-                        Toast.makeText(this, "Logs sent. Thanks!", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, R.string.logs_sent, Toast.LENGTH_SHORT).show()
                     }
                 }
             } catch (e: java.io.IOException) {
                 runOnUiThread {
-                    Toast.makeText(this, "Couldn't gather the logs: ${e.message}", Toast.LENGTH_LONG)
+                    Toast.makeText(this, getString(R.string.gather_logs_failed, e.message), Toast.LENGTH_LONG)
                         .show()
                 }
             }

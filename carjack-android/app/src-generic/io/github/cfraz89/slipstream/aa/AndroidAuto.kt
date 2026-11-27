@@ -20,6 +20,7 @@ import io.github.cfraz89.slipstream.Input
 import io.github.cfraz89.slipstream.Mappings
 import io.github.cfraz89.slipstream.Presses
 import io.github.cfraz89.slipstream.Profiles
+import io.github.cfraz89.slipstream.R
 import io.github.cfraz89.slipstream.ScreenStream
 import io.github.cfraz89.slipstream.Variant
 import io.github.cfraz89.slipstream.aa.proto.Control.Service.MediaSinkService.VideoConfiguration
@@ -134,7 +135,7 @@ object AndroidAuto {
                     } catch (e: IOException) {
                         socket.close()
                         found(context, false)
-                        if (!noticeShown) noticeShown = showNotice(target)
+                        if (!noticeShown) noticeShown = showNotice(context, target)
                         if (tries++ % LOG_EVERY == 0) {
                             AaLog.w(
                                 "No head unit server on :$PORT; in Android Auto's settings tap Version " +
@@ -161,7 +162,7 @@ object AndroidAuto {
      * What's wrong and how to fix it, on the head unit, while there's no head unit server: else
      * it shows black. False where the surface can't be drawn on.
      */
-    private fun showNotice(target: Surface): Boolean {
+    private fun showNotice(context: Context, target: Surface): Boolean {
         val canvas = try {
             target.lockCanvas(null)
         } catch (e: Exception) {
@@ -187,13 +188,8 @@ object AndroidAuto {
                 .setAlignment(Layout.Alignment.ALIGN_CENTER)
                 .setLineSpacing(0f, 1.2f)
                 .build()
-        val heading = layout("Android Auto isn't ready", title)
-        val steps = layout(
-            "Start Android Auto's head unit server on the phone: in Android Auto's settings, tap " +
-                "Version 10 times, then ⋮ → Start head unit server.\n\nOr switch Slipstream to " +
-                "Slipstream mode.",
-            body,
-        )
+        val heading = layout(context.getString(R.string.android_auto_not_ready), title)
+        val steps = layout(context.getString(R.string.android_auto_server_setup_instructions), body)
         val gap = title.textSize
         var y = (height - heading.height - gap - steps.height) / 2
         canvas.save()

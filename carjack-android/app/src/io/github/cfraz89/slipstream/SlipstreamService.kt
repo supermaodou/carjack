@@ -14,6 +14,7 @@ import android.os.HandlerThread
 import android.os.IBinder
 import android.os.SystemClock
 import android.util.Log
+import io.github.cfraz89.slipstream.ui.R as UiR
 import java.io.File
 import java.io.IOException
 
@@ -35,7 +36,6 @@ class SlipstreamService : Service() {
          * links afresh, or Retry.
          */
         const val ACTION_DISCONNECT = "io.github.cfraz89.slipstream.DISCONNECT"
-        const val WAITING = "Waiting for the head unit"
         private const val BLOCKED_CHANNEL = "blocked"
         private const val BLOCKED_ID = 4
 
@@ -53,7 +53,7 @@ class SlipstreamService : Service() {
 
         fun createChannel(context: Context) {
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(CHANNEL, "Connection", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(CHANNEL, context.getString(UiR.string.section_connection), NotificationManager.IMPORTANCE_LOW),
             )
         }
 
@@ -96,18 +96,19 @@ class SlipstreamService : Service() {
         Variant.prepare(this)
         Profiles.settle(this)
         createChannel(this)
-        stopAction = action("Turn off", ACTION_STOP, 0)
-        retryAction = action("Retry", ACTION_RETRY, 1)
+        stopAction = action(getString(UiR.string.turn_off), ACTION_STOP, 0)
+        retryAction = action(getString(UiR.string.retry), ACTION_RETRY, 1)
+        val waiting = getString(UiR.string.status_waiting)
         notification = Notification.Builder(this, CHANNEL)
             .setContentTitle(applicationInfo.loadLabel(packageManager))
-            .setContentText(WAITING)
+            .setContentText(waiting)
             .setSmallIcon(Variant.NOTIFICATION_ICON)
             .setOnlyAlertOnce(true)
             .setOngoing(true)
             .setContentIntent(Variant.openApp(this))
             .setActions(stopAction)
         startForeground(NOTIFICATION_ID, notification.build(), Variant.foregroundServiceTypes())
-        Variant.onStatus(this, WAITING, false)
+        Variant.onStatus(this, waiting, false)
 
         Native.init(File(filesDir, "homekit.bin").path, Variant.REPORTER)
         thread.start()
@@ -124,10 +125,10 @@ class SlipstreamService : Service() {
                 disconnected = null
                 waitingSince = now()
                 offerWait = OFFER_WAIT_MS
-                if (session == null) status("${name(unit)} connected")
+                if (session == null) status(getString(UiR.string.status_device_connected, name(unit)))
                 handler.postDelayed({
                     if (session == null && !blocked(unit)) {
-                        status("Calling ${name(unit)}")
+                        status(getString(UiR.string.status_calling, name(unit)))
                         bluetooth.dial(unit)
                     }
                 }, UNIT_DIAL_GRACE_MS)
@@ -175,16 +176,16 @@ class SlipstreamService : Service() {
             manager.cancel(BLOCKED_ID)
             return false
         }
-        status("$blocker; can't connect to ${name(unit)}", true)
+        status(getString(UiR.string.status_blocked_for_device, blocker, name(unit)), true)
         manager.createNotificationChannel(
-            NotificationChannel(BLOCKED_CHANNEL, "Can't connect", NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel(BLOCKED_CHANNEL, getString(UiR.string.blocked_cant_connect), NotificationManager.IMPORTANCE_HIGH),
         )
         manager.notify(
             BLOCKED_ID,
             Notification.Builder(this, BLOCKED_CHANNEL)
                 .setSmallIcon(Variant.NOTIFICATION_ICON)
-                .setContentTitle("Can't connect to ${name(unit)}")
-                .setContentText("$blocker. Start it, then retry.")
+                .setContentTitle(getString(UiR.string.blocked_cant_connect_to, name(unit)))
+                .setContentText(getString(UiR.string.blocked_status, blocker))
                 .setOnlyAlertOnce(true)
                 .setContentIntent(Variant.openApp(this))
                 .setActions(retryAction)
@@ -201,10 +202,10 @@ class SlipstreamService : Service() {
         gaveUpOn = null
         disconnected = null
         if (session != null || unit == null) {
-            status(if (session != null) "Already in a session" else WAITING)
+            status(if (session != null) getString(UiR.string.status_already_in_session) else getString(UiR.string.status_waiting))
             return
         }
-        status("Trying ${name(unit)} again")
+        status(getString(UiR.string.status_trying_again, name(unit)))
         waitingSince = now()
         pendingRelink?.let(handler::removeCallbacks)
         bluetooth.relink(unit)
@@ -252,12 +253,12 @@ class SlipstreamService : Service() {
         if (now() - waitingSince < offerWait) return
         waitingSince = now()
         if (blocked(unit)) return
-        if (cyclesLeft > 0) status("Renewing the link to ${name(unit)}")
+        if (cyclesLeft > 0) status(getString(UiR.string.status_renewing_link, name(unit)))
         if (cyclesLeft > 0 && Variant.cycleBluetooth()) {
             cyclesLeft--
-            status(WAITING)
+            status(getString(UiR.string.status_waiting))
         } else {
-            status("Calling ${name(unit)}")
+            status(getString(UiR.string.status_calling, name(unit)))
             bluetooth.dial(unit)
         }
         offerWait = minOf(offerWait * 2, OFFER_WAIT_MAX_MS)
@@ -290,7 +291,7 @@ class SlipstreamService : Service() {
         sessionStarted = now()
         offerWait = OFFER_WAIT_MS
         val unit = socket.remoteDevice
-        status("Connecting to ${name(unit)}")
+        status(getString(UiR.string.status_connecting_to, name(unit)))
         val started = Session(this, handler, socket, wifi, { status(it) }) { ended ->
             if (session !== ended) return@Session
             session = null
@@ -299,7 +300,7 @@ class SlipstreamService : Service() {
                 disconnecting = false
                 disconnected = unit
                 gaveUpOn = unit
-                status("Disconnected from ${name(unit)}", true)
+                status(getString(UiR.string.status_disconnected_from, name(unit)), true)
                 return@Session
             }
             if (ended.streamed) cyclesLeft = MAX_CYCLES
@@ -327,7 +328,7 @@ class SlipstreamService : Service() {
     private fun relinkAfterSession(unit: BluetoothDevice) {
         while (relinks.isNotEmpty() && now() - relinks.first() >= RELINK_WINDOW_MS) relinks.removeFirst()
         val delay = if (relinks.size < MAX_RELINKS) 0L else relinks.first() + RELINK_WINDOW_MS - now()
-        if (delay > 0) status("Trying ${name(unit)} again in ${(delay + 999) / 1000} s")
+        if (delay > 0) status(getString(UiR.string.status_trying_again_in, name(unit), (delay + 999) / 1000))
         val relink = Runnable {
             pendingRelink = null
             if (session != null) return@Runnable

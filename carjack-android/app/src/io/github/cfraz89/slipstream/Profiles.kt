@@ -6,16 +6,16 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.util.Log
-import io.github.cfraz89.slipstream.ui.R
+import io.github.cfraz89.slipstream.ui.R as UiR
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
 /** What a profile's shown with. */
-enum class ProfileIcon(val res: Int, val title: String) {
-    SCREEN(R.drawable.ic_sl_screen, "Screen"),
-    CAR(R.drawable.ic_sl_car, "Car"),
-    BIKE(R.drawable.ic_sl_bike, "Bike"),
+enum class ProfileIcon(val res: Int, val title: Int) {
+    SCREEN(UiR.drawable.ic_sl_screen, UiR.string.screen),
+    CAR(UiR.drawable.ic_sl_car, UiR.string.car),
+    BIKE(UiR.drawable.ic_sl_bike, UiR.string.bike),
 }
 
 /** A set of settings, under a name. */
@@ -64,7 +64,7 @@ object Profiles {
                 val o = array.getJSONObject(it)
                 Profile(
                     o.getString("id"),
-                    if (o.isNull("name")) defaultName(it) else o.getString("name"),
+                    if (o.isNull("name")) defaultName(context, it) else o.getString("name"),
                     ProfileIcon.entries.firstOrNull { icon -> icon.name == o.optString("icon") } ?: ProfileIcon.SCREEN,
                 )
             }.ifEmpty { listOf(firstProfile(context)) }
@@ -75,7 +75,7 @@ object Profiles {
     }
 
     /** "Profile 2" for the second, say: what a new one's offered as. */
-    fun defaultName(index: Int) = "Profile ${index + 1}"
+    fun defaultName(context: Context, index: Int) = context.getString(UiR.string.profile_number_name, index + 1)
 
     fun selected(context: Context): Profile {
         val all = all(context)
@@ -93,7 +93,7 @@ object Profiles {
     /** A new profile with default settings; selected. */
     fun add(context: Context, name: String, icon: ProfileIcon): Profile {
         val all = all(context)
-        val profile = Profile(UUID.randomUUID().toString(), name.trim().ifEmpty { defaultName(all.size) }, icon)
+        val profile = Profile(UUID.randomUUID().toString(), name.trim().ifEmpty { defaultName(context, all.size) }, icon)
         write(context, all + profile)
         select(context, profile.id)
         return profile
@@ -178,7 +178,7 @@ object Profiles {
     @Synchronized
     private fun firstProfile(context: Context): Profile {
         val global = global(context)
-        val profile = Profile(UUID.randomUUID().toString(), defaultName(0))
+        val profile = Profile(UUID.randomUUID().toString(), defaultName(context, 0))
         val moving = global.all.filterKeys { it !in GLOBAL_KEYS }
         prefsOf(context, profile.id).edit().apply {
             for ((key, value) in moving) {

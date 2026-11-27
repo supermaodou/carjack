@@ -285,7 +285,7 @@ class HomeActivity : ComponentActivity() {
     private fun Status() {
         val now = rememberMinute()
         val context = LocalContext.current
-        val locale = Locale.getDefault()
+        val locale = resources.configuration.locales[0] ?: Locale.getDefault()
         val time = SimpleDateFormat(
             DateFormat.getBestDateTimePattern(
                 locale, if (DateFormat.is24HourFormat(context)) "Hm" else "hm",
@@ -346,9 +346,9 @@ class HomeActivity : ComponentActivity() {
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val sky = weather?.sky.orEmpty()
-                    if (sky.isNotEmpty()) {
-                        Text(sky.uppercase(locale), style = hudCaption(), maxLines = 1)
+                    val sky = weather?.sky?.takeIf { it != 0 }
+                    if (sky != null) {
+                        Text(stringResource(sky).uppercase(locale), style = hudCaption(), maxLines = 1)
                     }
                 }
             }

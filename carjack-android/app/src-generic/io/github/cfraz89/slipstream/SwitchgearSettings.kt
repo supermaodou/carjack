@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -39,8 +40,8 @@ fun SwitchgearCard(context: Context) {
     SectionCard(MaterialTheme.colorScheme.surfaceContainer) {
         ListRow(
             Leading.Glyph(R.drawable.ic_sl_dpad),
-            if (automatic) "Automatic" else Mappings.active(context).name,
-            Mappings.unit(context)?.bluetoothName ?: "No head unit yet",
+            if (automatic) context.getString(R.string.automatic) else mappingName(context, Mappings.active(context)),
+            Mappings.unit(context)?.bluetoothName ?: context.getString(R.string.no_head_unit_yet),
             trailing = { Chevron() },
         ) { open = true }
     }
@@ -68,10 +69,10 @@ private fun SwitchgearScreen(context: Context, onClose: () -> Unit) {
 
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Page {
-            TopBar("Switchgear", onClose)
+            TopBar(context.getString(R.string.section_switchgear), onClose)
             val ownMappings = Mappings.forUnit(context)
             if (ownMappings.isNotEmpty()) {
-                Heading("For ${unit?.bluetoothName ?: "this head unit"}")
+                Heading(context.getString(R.string.for_head_unit, unit?.bluetoothName ?: context.getString(R.string.this_head_unit)))
                 SectionCard(MaterialTheme.colorScheme.surfaceContainer) {
                     for (mapping in ownMappings) {
                         MappingRow(mapping, chosen == mapping.id) { choose(mapping.id) }
@@ -79,10 +80,10 @@ private fun SwitchgearScreen(context: Context, onClose: () -> Unit) {
                 }
             }
 
-            Heading("All mappings")
+            Heading(context.getString(R.string.all_mappings))
             TextField(
                 query, { query = it },
-                placeholder = { Text("Search mappings") },
+                placeholder = { Text(context.getString(R.string.search_mappings)) },
                 leadingIcon = { Icon(painterResource(UiR.drawable.ic_sl_search), null) },
                 singleLine = true,
                 shape = RoundedCornerShape(28.dp),
@@ -95,13 +96,14 @@ private fun SwitchgearScreen(context: Context, onClose: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
             )
             val automatic = Mappings.automatic(context)
-            val auto = Mapping("", "Automatic", automatic.actions, true)
-            val matches = (listOf(auto) + Mappings.all(context)).filter {
-                query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) ||
-                    it.description.contains(query.trim(), ignoreCase = true)
+            val auto = Mapping("", context.getString(R.string.automatic), automatic.actions, true)
+            val matches = (listOf(auto) + Mappings.all(context)).filter { mapping ->
+                query.isBlank() ||
+                    mappingName(context, mapping).contains(query.trim(), ignoreCase = true) ||
+                    mappingDescription(context, mapping).contains(query.trim(), ignoreCase = true)
             }
             SectionCard(MaterialTheme.colorScheme.surfaceContainer) {
-                if (matches.isEmpty()) ListRow(Leading.Glyph(UiR.drawable.ic_sl_info), "No mappings match")
+                if (matches.isEmpty()) ListRow(Leading.Glyph(UiR.drawable.ic_sl_info), context.getString(R.string.no_mappings_match))
                 for (mapping in matches) {
                     if (mapping === auto) {
                         MappingRow(auto, chosen == null, glyph = UiR.drawable.ic_sl_unit) { choose(null) }
@@ -114,8 +116,16 @@ private fun SwitchgearScreen(context: Context, onClose: () -> Unit) {
                 }
             }
             Row(Modifier.padding(start = 16.dp, top = 12.dp)) {
-                FilledButton("New custom mapping") {
-                    editing = Editing(Mappings.copyOf(Mappings.active(context)), new = true)
+                FilledButton(context.getString(R.string.new_custom_mapping)) {
+                    val active = Mappings.active(context)
+                    editing = Editing(
+                        Mappings.copyOf(
+                            active,
+                            mappingName(context, active) + context.getString(R.string.custom_mapping_suffix),
+                            context.getString(R.string.custom),
+                        ),
+                        new = true,
+                    )
                 }
             }
         }
@@ -140,6 +150,20 @@ private fun SwitchgearScreen(context: Context, onClose: () -> Unit) {
     }
 }
 
+private fun mappingName(context: Context, mapping: Mapping) = when (mapping.id) {
+    "direct" -> context.getString(R.string.mapping_direct)
+    "cfmoto-1000mtx-dpad" -> context.getString(R.string.mapping_cfmoto_dpad)
+    "cfmoto-1000mtx-standard" -> context.getString(R.string.mapping_cfmoto_standard)
+    else -> mapping.name
+}
+
+private fun mappingDescription(context: Context, mapping: Mapping) = when (mapping.id) {
+    "direct" -> context.getString(R.string.mapping_direct_description)
+    "cfmoto-1000mtx-dpad" -> context.getString(R.string.mapping_cfmoto_dpad_description)
+    "cfmoto-1000mtx-standard" -> context.getString(R.string.mapping_cfmoto_standard_description)
+    else -> mapping.description
+}
+
 @Composable
 private fun MappingRow(
     mapping: Mapping,
@@ -148,14 +172,15 @@ private fun MappingRow(
     onEdit: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
+    val context = LocalContext.current
     ListRow(
         Leading.Glyph(glyph ?: if (Action.NEXT in mapping.actions.values) R.drawable.ic_sl_dial else R.drawable.ic_sl_dpad),
-        mapping.name,
-        mapping.description.ifEmpty { null },
+        mappingName(context, mapping),
+        mappingDescription(context, mapping).ifEmpty { null },
         trailing = {
             Row {
-                if (onEdit != null) PlainButton("Edit", onEdit)
-                if (selected) Icon(painterResource(UiR.drawable.ic_sl_check), "Chosen", tint = MaterialTheme.colorScheme.primary)
+                if (onEdit != null) PlainButton(context.getString(R.string.edit), onEdit)
+                if (selected) Icon(painterResource(UiR.drawable.ic_sl_check), context.getString(R.string.chosen), tint = MaterialTheme.colorScheme.primary)
             }
         },
         onClick = onClick,
@@ -163,7 +188,11 @@ private fun MappingRow(
 }
 
 /** Which of a mapping's presses an action is picked for. */
-private enum class Press(val title: String) { SINGLE("Inputs"), DOUBLE("Double press"), LONG("Long press") }
+private enum class Press(val title: Int) {
+    SINGLE(R.string.inputs),
+    DOUBLE(R.string.double_press),
+    LONG(R.string.long_press),
+}
 
 /** A custom mapping's name and each input's action, on a press, a double press and a long one, kept on Save. */
 @Composable
@@ -174,29 +203,30 @@ private fun MappingEditor(editing: Editing, onSave: (Mapping) -> Unit, onDelete:
         mutableStateOf(mapOf(Press.SINGLE to mapping.actions, Press.DOUBLE to mapping.doublePress, Press.LONG to mapping.longPress))
     }
     var picking by remember { mutableStateOf<Pair<Press, Input>?>(null) }
+    val context = LocalContext.current
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Page {
-            TopBar(if (editing.new) "New mapping" else "Edit mapping", onClose)
+            TopBar(context.getString(if (editing.new) R.string.new_mapping else R.string.edit_mapping), onClose)
             OutlinedTextField(
                 name, { name = it },
-                label = { Text("Name") },
+                label = { Text(context.getString(R.string.name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             )
             for (press in Press.entries) {
-                Heading(press.title)
+                Heading(context.getString(press.title))
                 SectionCard(MaterialTheme.colorScheme.surfaceContainer) {
                     for (input in Input.entries) {
                         ListRow(
-                            Leading.Glyph(UiR.drawable.ic_sl_remote), input.title,
-                            (actions.getValue(press)[input] ?: Action.NONE).title,
+                            Leading.Glyph(UiR.drawable.ic_sl_remote), context.getString(input.title),
+                            context.getString((actions.getValue(press)[input] ?: Action.NONE).title),
                             trailing = { Chevron() },
                         ) { picking = press to input }
                     }
                 }
             }
             Row(Modifier.padding(start = 16.dp, top = 12.dp)) {
-                FilledButton("Save") {
+                FilledButton(context.getString(R.string.save)) {
                     // Nothing on a double or long press leaves the input acting as it's pressed.
                     fun gestures(press: Press) = actions.getValue(press).filterValues { it != Action.NONE }
                     onSave(
@@ -208,14 +238,15 @@ private fun MappingEditor(editing: Editing, onSave: (Mapping) -> Unit, onDelete:
                         ),
                     )
                 }
-                if (!editing.new) PlainButton("Delete", onDelete)
+                if (!editing.new) PlainButton(context.getString(R.string.delete), onDelete)
             }
         }
         picking?.let { (press, input) ->
             val options = Action.entries
             val current = actions.getValue(press)
-            val title = if (press == Press.SINGLE) input.title else "${input.title}, ${press.title.lowercase()}"
-            ChoiceDialog(title, options.map { it.title }, options.indexOf(current[input] ?: Action.NONE), { picking = null }) {
+            val inputTitle = context.getString(input.title)
+            val title = if (press == Press.SINGLE) inputTitle else "$inputTitle, ${context.getString(press.title).lowercase()}"
+            ChoiceDialog(title, options.map { context.getString(it.title) }, options.indexOf(current[input] ?: Action.NONE), { picking = null }) {
                 actions = actions + (press to current + (input to options[it]))
                 picking = null
             }

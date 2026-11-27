@@ -2,20 +2,21 @@ package io.github.cfraz89.slipstream
 
 import android.content.Context
 import android.util.Log
+import io.github.cfraz89.slipstream.ui.R as UiR
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
 /** A switchgear input, as the core reports it: an Android key code. */
-enum class Input(val code: Int, val title: String) {
-    UP(19, "Up"),
-    DOWN(20, "Down"),
-    LEFT(21, "Left"),
-    RIGHT(22, "Right"),
-    SELECT(23, "Select"),
-    BACK(4, "Back"),
-    HOME(3, "Home"),
-    VOICE(231, "Voice");
+enum class Input(val code: Int, val title: Int) {
+    UP(19, UiR.string.input_up),
+    DOWN(20, UiR.string.input_down),
+    LEFT(21, UiR.string.input_left),
+    RIGHT(22, UiR.string.input_right),
+    SELECT(23, UiR.string.input_select),
+    BACK(4, UiR.string.input_back),
+    HOME(3, UiR.string.input_home),
+    VOICE(231, UiR.string.input_voice);
 
     companion object {
         fun of(code: Int) = entries.firstOrNull { it.code == code }
@@ -23,18 +24,18 @@ enum class Input(val code: Int, val title: String) {
 }
 
 /** What an input does, in Slipstream mode and Android Auto alike. */
-enum class Action(val title: String) {
-    NEXT("Next item"),
-    PREVIOUS("Previous item"),
-    UP("Up"),
-    DOWN("Down"),
-    LEFT("Left"),
-    RIGHT("Right"),
-    SELECT("Select"),
-    BACK("Back"),
-    HOME("Home"),
-    VOICE("Voice assistant"),
-    NONE("Nothing"),
+enum class Action(val title: Int) {
+    NEXT(UiR.string.action_next_item),
+    PREVIOUS(UiR.string.action_previous_item),
+    UP(UiR.string.action_up),
+    DOWN(UiR.string.action_down),
+    LEFT(UiR.string.action_left),
+    RIGHT(UiR.string.action_right),
+    SELECT(UiR.string.action_select),
+    BACK(UiR.string.action_back),
+    HOME(UiR.string.action_home),
+    VOICE(UiR.string.action_voice_assistant),
+    NONE(UiR.string.action_nothing),
 }
 
 /**
@@ -197,7 +198,8 @@ object Mappings {
             (0 until array.length()).map { i ->
                 val o = array.getJSONObject(i)
                 Mapping(
-                    o.getString("id"), o.getString("name"), readActions(o.getJSONObject("actions")), false, "Custom",
+                    o.getString("id"), o.getString("name"), readActions(o.getJSONObject("actions")), false,
+                    context.getString(UiR.string.custom),
                     doublePress = o.optJSONObject("double")?.let(::readActions).orEmpty(),
                     longPress = o.optJSONObject("long")?.let(::readActions).orEmpty(),
                 )
@@ -219,8 +221,8 @@ object Mappings {
     }
 
     /** A custom copy of [from], to edit. */
-    fun copyOf(from: Mapping) =
-        from.copy(id = UUID.randomUUID().toString(), name = "${from.name} (custom)", builtIn = false, description = "Custom")
+    fun copyOf(from: Mapping, name: String, description: String) =
+        from.copy(id = UUID.randomUUID().toString(), name = name, builtIn = false, description = description)
 
     private fun writeCustom(context: Context, mappings: List<Mapping>) {
         val array = JSONArray()

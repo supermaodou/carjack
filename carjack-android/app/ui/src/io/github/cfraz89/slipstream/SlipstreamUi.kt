@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -181,7 +182,7 @@ fun HelpScreen(help: Help, onClose: () -> Unit) {
 fun TopBar(title: String, onBack: () -> Unit) {
     Row(Modifier.heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack) {
-            Icon(painterResource(R.drawable.ic_sl_arrow_back), contentDescription = "Back")
+            Icon(painterResource(R.drawable.ic_sl_arrow_back), contentDescription = stringResource(R.string.back))
         }
         Spacer(Modifier.width(8.dp))
         Text(title, style = MaterialTheme.typography.titleLarge)
@@ -408,6 +409,6 @@ fun ChoiceDialog(
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

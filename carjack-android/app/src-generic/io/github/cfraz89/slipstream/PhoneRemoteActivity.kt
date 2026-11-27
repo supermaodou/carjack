@@ -73,6 +73,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -108,7 +109,7 @@ class PhoneRemoteActivity : ComponentActivity() {
         /** What the head unit gets, for the title. */
         var mode by mutableStateOf("")
         /** Where things are up to, as the service says, and whether it's given up until a retry. */
-        var status by mutableStateOf(SlipstreamService.WAITING)
+        var status by mutableStateOf("")
         var retryable by mutableStateOf(false)
 
         private const val HEAD_UNIT_MS = 2_000L
@@ -249,8 +250,8 @@ class PhoneRemoteActivity : ComponentActivity() {
         .setAutoEnterEnabled(!preview)
         .setActions(
             listOf(
-                pipAction(ACTION_BACK, R.drawable.ic_sl_arrow_back, "Back"),
-                pipAction(ACTION_HOME, R.drawable.ic_sl_home, "Home"),
+                pipAction(ACTION_BACK, R.drawable.ic_sl_arrow_back, getString(R.string.back)),
+                pipAction(ACTION_HOME, R.drawable.ic_sl_home, getString(R.string.home)),
             ),
         )
         .build()
@@ -406,7 +407,7 @@ class PhoneRemoteActivity : ComponentActivity() {
             ) {
                 Icon(painterResource(R.drawable.ic_sl_apps), null, tint = onSurface, modifier = Modifier.size(24.dp))
                 Spacer(Modifier.width(10.dp))
-                Text("All apps", style = hudText(16.sp, FontWeight.SemiBold, onSurface))
+                Text(stringResource(R.string.all_apps), style = hudText(16.sp, FontWeight.SemiBold, onSurface))
             }
             if (recents.isNotEmpty()) Spacer(Modifier.width(4.dp))
             for (entry in recents) {
@@ -465,10 +466,10 @@ class PhoneRemoteActivity : ComponentActivity() {
                     Modifier.size(48.dp).tappable(CircleShape) { drawerOpen = false },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(painterResource(R.drawable.ic_sl_close), "Close", tint = onSurface, modifier = Modifier.size(24.dp))
+                    Icon(painterResource(R.drawable.ic_sl_close), stringResource(R.string.close), tint = onSurface, modifier = Modifier.size(24.dp))
                 }
                 Spacer(Modifier.width(8.dp))
-                Text("All apps", style = hudText(22.sp, FontWeight.SemiBold, onSurface))
+                Text(stringResource(R.string.all_apps), style = hudText(22.sp, FontWeight.SemiBold, onSurface))
             }
             val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             LazyVerticalGrid(
@@ -543,12 +544,18 @@ class PhoneRemoteActivity : ComponentActivity() {
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (connected || preview) "Connected" else "Not connected",
+                    getString(if (connected || preview) R.string.connected else R.string.not_connected),
                     style = hudText(24.sp, FontWeight.SemiBold, onSurface),
                     maxLines = 1,
                 )
                 Text(
-                    if (preview) SlipstreamMode.name(this@PhoneRemoteActivity) else mode,
+                    when {
+                        preview && SlipstreamMode.isOn(this@PhoneRemoteActivity) -> getString(R.string.slipstream_mode)
+                        preview -> getString(R.string.section_android_auto)
+                        mode == "Slipstream mode" -> getString(R.string.slipstream_mode)
+                        mode == "Android Auto" -> getString(R.string.section_android_auto)
+                        else -> mode
+                    },
                     style = hudCaption().copy(color = onSurfaceVariant),
                     maxLines = 1,
                 )
@@ -572,8 +579,8 @@ class PhoneRemoteActivity : ComponentActivity() {
             ) {
                 if (RemoteControl.NAV in controls) {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        KeyButton(KeyEvent.KEYCODE_BACK, R.drawable.ic_sl_arrow_back, "Back", 52.dp)
-                        KeyButton(KEYCODE_HOME, R.drawable.ic_sl_home, "Home", 52.dp)
+                    KeyButton(KeyEvent.KEYCODE_BACK, R.drawable.ic_sl_arrow_back, stringResource(R.string.back), 52.dp)
+                    KeyButton(KEYCODE_HOME, R.drawable.ic_sl_home, stringResource(R.string.home), 52.dp)
                     }
                 }
                 if (RemoteControl.DPAD in controls) {
@@ -584,12 +591,12 @@ class PhoneRemoteActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        KeyButton(KeyEvent.KEYCODE_MEDIA_PREVIOUS, R.drawable.ic_sl_skip_previous, "Previous track", 44.dp)
+                        KeyButton(KeyEvent.KEYCODE_MEDIA_PREVIOUS, R.drawable.ic_sl_skip_previous, stringResource(R.string.previous_track), 44.dp)
                         KeyButton(
-                            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, R.drawable.ic_sl_play_pause, "Play or pause", 52.dp,
+                            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, R.drawable.ic_sl_play_pause, stringResource(R.string.play_or_pause), 52.dp,
                             primaryContainer, onPrimaryContainer,
                         )
-                        KeyButton(KeyEvent.KEYCODE_MEDIA_NEXT, R.drawable.ic_sl_skip_next, "Next track", 44.dp)
+                        KeyButton(KeyEvent.KEYCODE_MEDIA_NEXT, R.drawable.ic_sl_skip_next, stringResource(R.string.next_track), 44.dp)
                     }
                 }
             }
@@ -606,12 +613,12 @@ class PhoneRemoteActivity : ComponentActivity() {
             }
             if (RemoteControl.MEDIA in controls) {
                 Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                    KeyButton(KeyEvent.KEYCODE_MEDIA_PREVIOUS, R.drawable.ic_sl_skip_previous, "Previous track", 64.dp)
+                    KeyButton(KeyEvent.KEYCODE_MEDIA_PREVIOUS, R.drawable.ic_sl_skip_previous, stringResource(R.string.previous_track), 64.dp)
                     KeyButton(
-                        KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, R.drawable.ic_sl_play_pause, "Play or pause", 80.dp,
+                        KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, R.drawable.ic_sl_play_pause, stringResource(R.string.play_or_pause), 80.dp,
                         primaryContainer, onPrimaryContainer,
                     )
-                    KeyButton(KeyEvent.KEYCODE_MEDIA_NEXT, R.drawable.ic_sl_skip_next, "Next track", 64.dp)
+                    KeyButton(KeyEvent.KEYCODE_MEDIA_NEXT, R.drawable.ic_sl_skip_next, stringResource(R.string.next_track), 64.dp)
                 }
             }
             if (RemoteControl.DPAD in controls) {
@@ -621,8 +628,8 @@ class PhoneRemoteActivity : ComponentActivity() {
             }
             if (RemoteControl.NAV in controls) {
                 Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    KeyButton(KeyEvent.KEYCODE_BACK, R.drawable.ic_sl_arrow_back, "Back", 64.dp)
-                    KeyButton(KEYCODE_HOME, R.drawable.ic_sl_home, "Home", 64.dp)
+                    KeyButton(KeyEvent.KEYCODE_BACK, R.drawable.ic_sl_arrow_back, stringResource(R.string.back), 64.dp)
+                    KeyButton(KEYCODE_HOME, R.drawable.ic_sl_home, stringResource(R.string.home), 64.dp)
                 }
             }
         }
@@ -630,7 +637,7 @@ class PhoneRemoteActivity : ComponentActivity() {
 
     @Composable
     private fun Status() {
-        Text(status, style = hudText(26.sp, FontWeight.SemiBold, onSurfaceVariant), textAlign = TextAlign.Center)
+        Text(status.ifEmpty { getString(R.string.status_waiting) }, style = hudText(26.sp, FontWeight.SemiBold, onSurfaceVariant), textAlign = TextAlign.Center)
         if (retryable) {
             Box(
                 Modifier
@@ -645,7 +652,7 @@ class PhoneRemoteActivity : ComponentActivity() {
                     .background(primaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("RETRY", style = hudText(20.sp, FontWeight.SemiBold, onPrimaryContainer))
+                Text(stringResource(R.string.retry).uppercase(), style = hudText(20.sp, FontWeight.SemiBold, onPrimaryContainer))
             }
         }
     }
@@ -656,13 +663,13 @@ class PhoneRemoteActivity : ComponentActivity() {
         BoxWithConstraints(Modifier.fillMaxSize().clip(CircleShape).background(neutral)) {
             val button = maxWidth * 0.3f
             val arrow = R.drawable.ic_sl_chevron
-            KeyButton(KeyEvent.KEYCODE_DPAD_UP, arrow, "Up", button, neutral, rotation = -90f, modifier = Modifier.align(Alignment.TopCenter))
-            KeyButton(KeyEvent.KEYCODE_DPAD_DOWN, arrow, "Down", button, neutral, rotation = 90f, modifier = Modifier.align(Alignment.BottomCenter))
-            KeyButton(KeyEvent.KEYCODE_DPAD_LEFT, arrow, "Left", button, neutral, rotation = 180f, modifier = Modifier.align(Alignment.CenterStart))
-            KeyButton(KeyEvent.KEYCODE_DPAD_RIGHT, arrow, "Right", button, neutral, modifier = Modifier.align(Alignment.CenterEnd))
+            KeyButton(KeyEvent.KEYCODE_DPAD_UP, arrow, stringResource(R.string.up), button, neutral, rotation = -90f, modifier = Modifier.align(Alignment.TopCenter))
+            KeyButton(KeyEvent.KEYCODE_DPAD_DOWN, arrow, stringResource(R.string.down), button, neutral, rotation = 90f, modifier = Modifier.align(Alignment.BottomCenter))
+            KeyButton(KeyEvent.KEYCODE_DPAD_LEFT, arrow, stringResource(R.string.left), button, neutral, rotation = 180f, modifier = Modifier.align(Alignment.CenterStart))
+            KeyButton(KeyEvent.KEYCODE_DPAD_RIGHT, arrow, stringResource(R.string.right), button, neutral, modifier = Modifier.align(Alignment.CenterEnd))
             Box(
                 Modifier.align(Alignment.Center).size(button).clip(CircleShape).background(primaryContainer)
-                    .keyPress(KeyEvent.KEYCODE_DPAD_CENTER, "Select"),
+                    .keyPress(KeyEvent.KEYCODE_DPAD_CENTER, stringResource(R.string.select)),
             )
         }
     }
@@ -725,7 +732,7 @@ class PhoneRemoteActivity : ComponentActivity() {
             }.background(neutral),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(R.drawable.settings_24), "Slipstream settings", tint = onSurface, modifier = Modifier.size(24.dp))
+            Icon(painterResource(R.drawable.settings_24), stringResource(R.string.slipstream_settings), tint = onSurface, modifier = Modifier.size(24.dp))
         }
     }
 
@@ -761,7 +768,7 @@ class PhoneRemoteActivity : ComponentActivity() {
                 Modifier.fillMaxSize().padding(start = DOT + DOT_INSET * 2).alpha(1f - progress),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("SWIPE TO DISCONNECT", style = hudCaption().copy(color = onSurfaceVariant))
+                Text(stringResource(R.string.swipe_to_disconnect).uppercase(), style = hudCaption().copy(color = onSurfaceVariant))
             }
             Box(
                 Modifier

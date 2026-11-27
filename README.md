@@ -47,6 +47,9 @@ Other phones and head units may well work, but haven't been tried.
 It needs [Shizuku](https://shizuku.rikka.app/) installed and running; Slipstream walks you through
 the rest when it opens.
 
+Slipstream supports English and Simplified Chinese. Choose a language from the **Language** setting,
+or leave it on **System default** to follow the phone's language.
+
 Once set up, Slipstream listens for the head unit all the time. What it gives the head unit is a
 setting at the top of the app's screen:
 

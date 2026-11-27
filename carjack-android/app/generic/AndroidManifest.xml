@@ -48,6 +48,7 @@
     <application
         android:name=".SlipstreamApplication"
         android:label="Slipstream"
+        android:localeConfig="@xml/locales_config"
         android:theme="@style/SlipstreamApp"
         android:icon="@mipmap/ic_sl_launcher"
         android:roundIcon="@mipmap/ic_sl_launcher"
